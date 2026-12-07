@@ -25,7 +25,7 @@ if (!$data) { notFoundPanel('Paskyra nerasta', 'Tokia paskyra neegzistuoja.', '.
 ['naudotojas' => $profile, 'suasmeninimai' => $pers, 'draugai' => $friends, 'aplankytos' => $visited, 'savo' => $isSelf, 'draugas' => $isFriend] = $data;
 ?>
 <div class="breadcrumb"><a href="../index.php">Pagrindinis langas</a> / <?= $isSelf ? 'Mano paskyra' : e($profile['slapyvardis']) ?></div>
-<section class="profile-cover" style="background:<?= e($pers['fono_spalva'] ?: '#273858') ?><?= $pers['fono_nuotrauka'] ? " url('" . e($base . $pers['fono_nuotrauka']) . "') center/cover" : '' ?>"><?php if ($pers['profilio_nuotrauka']): ?><img class="avatar profile-avatar" style="object-fit:cover;padding:0" src="<?= e($base . $pers['profilio_nuotrauka']) ?>" alt=""><?php else: ?><div class="avatar profile-avatar" style="background:<?= avatarColor($id) ?>"><?= e(initials($profile['slapyvardis'])) ?></div><?php endif; ?></section>
+<section class="profile-cover" style="background:<?= e($pers['fono_spalva'] ?: '#273858') ?><?= $pers['fono_nuotrauka'] ? " url('" . e($base . $pers['fono_nuotrauka']) . "') center/cover" : '' ?>"><?= avatarMarkup($profile, $base, 'avatar profile-avatar') ?></section>
 <section class="panel profile-body">
     <div class="profile-head">
         <div><h1 style="color:<?= e($pers['vardo_spalva'] ?: '#111827') ?>"><?= e($profile['slapyvardis']) ?></h1><div class="subtle"><?= $profile['administratorius'] ? 'Administratorius' : 'Naudotojas' ?> · DADA narys nuo <?= e($profile['prisiregistravimo_data']) ?></div></div>
@@ -50,7 +50,7 @@ if (!$data) { notFoundPanel('Paskyra nerasta', 'Tokia paskyra neegzistuoja.', '.
         <aside><div class="panel"><h2>Draugai <span class="subtle" style="font:400 12px 'DM Sans'">(<?= count($friends) ?>)</span></h2>
             <?php if (!$friends): ?><p class="subtle">Draugų sąrašas tuščias.</p><?php endif; ?>
             <?php foreach ($friends as $f): $fid = (int)$f['id_naudotojas']; ?>
-            <div class="friend"><div class="avatar avatar-small" style="background:<?= avatarColor($fid) ?>"><?= e(initials($f['slapyvardis'])) ?></div><div style="flex:1"><a class="link" href="profile.php?id=<?= $fid ?>"><strong><?= e($f['slapyvardis']) ?></strong></a><small>DADA narys nuo <?= e($f['prisiregistravimo_data']) ?></small></div><?php if ($isSelf): ?><button class="button button-ghost button-small" onclick="openForm('friend-remove-form-<?= $fid ?>')">Išmesti</button><?php endif; ?></div>
+            <div class="friend"><?= avatarMarkup($f, $base, 'avatar avatar-small') ?><div style="flex:1"><a class="link" href="profile.php?id=<?= $fid ?>"><strong><?= e($f['slapyvardis']) ?></strong></a><small>DADA narys nuo <?= e($f['prisiregistravimo_data']) ?></small></div><?php if ($isSelf): ?><button class="button button-ghost button-small" onclick="openForm('friend-remove-form-<?= $fid ?>')">Išmesti</button><?php endif; ?></div>
             <?php endforeach; ?>
         </div></aside>
     </div>

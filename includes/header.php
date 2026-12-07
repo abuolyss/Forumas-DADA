@@ -20,10 +20,10 @@ $guestAllowedPage = in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['login.ph
 <body>
 <header class="site-header"><div class="shell header-inner">
     <a class="brand" href="<?= $base ?>index.php"><span class="brand-mark">d</span><span>DADA</span></a>
-    <?php if ($user): ?><nav class="main-nav"><a href="<?= $base ?>index.php">Pagrindinis langas</a><?php if ($role === 'admin'): ?><a href="<?= $base ?>admin/categories.php">Administravimas</a><?php endif; ?></nav><?php endif; ?>
+    <?php if ($user): ?><nav class="main-nav"><a href="<?= $base ?>index.php">Pagrindinis langas</a><?php if ($role === 'admin'): ?><a href="<?= $base ?>admin/categories.php">Administravimas</a><a href="<?= $base ?>admin/recommendations.php">Rekomendacijos</a><?php endif; ?></nav><?php endif; ?>
     <div class="header-actions">
         <?php if (!$user): ?><a class="button button-ghost button-small" href="<?= $base ?>pages/login.php">Prisijungti</a><a class="button button-primary button-small" href="<?= $base ?>pages/register.php">Registruotis</a>
-        <?php else: ?><span class="subtle" style="font-size:13px"><?= e($user['slapyvardis']) ?></span><a class="avatar avatar-small" style="background:<?= avatarColor((int)$user['id_naudotojas']) ?>" href="<?= $base ?>pages/profile.php?id=<?= (int)$user['id_naudotojas'] ?>" title="Paskyros langas"><?= e(initials($user['slapyvardis'])) ?></a><?php endif; ?>
+        <?php else: ?><span class="subtle" style="font-size:13px"><?= e($user['slapyvardis']) ?></span><a href="<?= $base ?>pages/profile.php?id=<?= (int)$user['id_naudotojas'] ?>" title="Paskyros langas"><?= avatarMarkup($user, $base, 'avatar avatar-small') ?></a><?php endif; ?>
     </div>
 </div></header>
 <main class="shell">

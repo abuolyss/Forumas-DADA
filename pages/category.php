@@ -49,7 +49,7 @@ $catPosts = $valdiklis->irasai($id, $sort);
 <div class="post-list">
 <?php if (!$catPosts): ?><div class="panel" style="text-align:center;padding:40px"><p class="subtle">Šioje kategorijoje dar nėra įrašų.</p></div><?php endif; ?>
 <?php foreach ($catPosts as $post): $pid = (int)$post['id_irasas']; $excerpt = mb_strimwidth(preg_replace('/\s+/u', ' ', $post['iraso_turinys']), 0, 180, '…'); ?>
-    <article class="post-card"><div class="avatar" style="background:<?= avatarColor((int)$post['fk_naudotojas']) ?>"><?= e(initials($post['autorius'])) ?></div><div style="flex:1"><h3><a href="post.php?id=<?= $pid ?>"><?= e($post['pavadinimas']) ?></a></h3><p><?= e($excerpt) ?></p><div class="meta"><span><?= e($post['autorius']) ?></span><span>◷ <?= e($post['paskelbimo_data']) ?></span><?php if ($post['redagavimo_data']): ?><span>✎ <?= e($post['redagavimo_data']) ?></span><?php endif; ?><span>♡ <?= (int)$post['patiktuku_skaicius'] ?></span><span>▢ <?= (int)$post['komentaru_skaicius'] ?></span></div></div><a class="button button-ghost button-small" href="post.php?id=<?= $pid ?>">Skaityti</a></article>
+    <article class="post-card"><?= avatarMarkup($post, $base) ?><div style="flex:1"><h3><a href="post.php?id=<?= $pid ?>"><?= e($post['pavadinimas']) ?></a></h3><p><?= e($excerpt) ?></p><div class="meta"><span><?= e($post['autorius']) ?></span><span>◷ <?= e($post['paskelbimo_data']) ?></span><?php if ($post['redagavimo_data']): ?><span>✎ <?= e($post['redagavimo_data']) ?></span><?php endif; ?><span>♡ <?= (int)$post['patiktuku_skaicius'] ?></span><span>▢ <?= (int)$post['komentaru_skaicius'] ?></span></div></div><a class="button button-ghost button-small" href="post.php?id=<?= $pid ?>">Skaityti</a></article>
 <?php endforeach; ?>
 </div>
 

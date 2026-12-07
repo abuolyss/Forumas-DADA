@@ -59,7 +59,7 @@ if ($oldComment !== null && $open) $openFormOnLoad = 'comment-create-form';
 <div class="panel post-detail">
     <div class="eyebrow"><?= e($cat['pavadinimas']) ?><?= $open ? '' : ' · uždaryta kategorija' ?></div>
     <h1><?= e($post['pavadinimas']) ?></h1>
-    <div style="display:flex;align-items:center;gap:11px"><div class="avatar" style="background:<?= avatarColor((int)$author['id_naudotojas']) ?>"><?= e(initials($author['slapyvardis'])) ?></div><div><a class="link" href="profile.php?id=<?= (int)$author['id_naudotojas'] ?>"><?= e($author['slapyvardis']) ?></a><div class="comment-meta">Paskelbta <?= e($post['paskelbimo_data']) ?><?= $post['redagavimo_data'] ? ' · redaguota ' . e($post['redagavimo_data']) : '' ?></div></div></div>
+    <div style="display:flex;align-items:center;gap:11px"><?= avatarMarkup($author, $base) ?><div><a class="link" href="profile.php?id=<?= (int)$author['id_naudotojas'] ?>"><?= e($author['slapyvardis']) ?></a><div class="comment-meta">Paskelbta <?= e($post['paskelbimo_data']) ?><?= $post['redagavimo_data'] ? ' · redaguota ' . e($post['redagavimo_data']) : '' ?></div></div></div>
     <div class="post-content"><?php foreach (preg_split("/\n\s*\n/", $post['iraso_turinys']) as $paragraph): ?><p><?= nl2br(e($paragraph)) ?></p><?php endforeach; ?></div>
     <?php if ($photos): ?><div class="post-photos"><?php foreach ($photos as $ph): ?><a href="<?= e($base . $ph['failas']) ?>" target="_blank" rel="noopener"><img src="<?= e($base . $ph['failas']) ?>" alt="Įrašo nuotrauka"></a><?php endforeach; ?></div><?php endif; ?>
     <div class="post-actions">
@@ -76,7 +76,7 @@ if ($oldComment !== null && $open) $openFormOnLoad = 'comment-create-form';
     <div class="section-row"><h2 class="section-title">Komentarai</h2><span class="subtle"><?= count($postComments) ?> komentarai</span></div>
     <?php if (!$postComments): ?><div class="panel" style="text-align:center;padding:30px"><p class="subtle" style="margin:0">Komentarų dar nėra.<?= $open ? ' Būkite pirmas!' : '' ?></p></div><?php endif; ?>
     <?php foreach ($postComments as $comment): $cid = (int)$comment['id_komentaras']; $own = (int)$comment['fk_naudotojas'] === (int)$user['id_naudotojas']; ?>
-    <div class="comment"><div class="avatar" style="background:<?= avatarColor((int)$comment['fk_naudotojas']) ?>"><?= e(initials($comment['autorius'])) ?></div><div class="comment-body">
+    <div class="comment"><?= avatarMarkup($comment, $base) ?><div class="comment-body">
         <strong><?= e($comment['autorius']) ?></strong><span class="comment-meta"> · <?= e($comment['ikelimo_data']) ?></span>
         <p><?= nl2br(e($comment['komentaro_turinys'])) ?></p>
         <div style="display:flex;gap:8px;align-items:center"><button class="like-button<?= in_array($cid, $likedComments, true) ? ' liked' : '' ?>" data-like-type="komentaras" data-like-id="<?= $cid ?>" data-like-url="like.php" onclick="like(this)">♡ <span><?= (int)$comment['patiktuku_skaicius'] ?></span></button>

@@ -72,6 +72,15 @@ function avatarColor(int $id): string {
     $colors = ['#dbeafe', '#ede9fe', '#fce7f3', '#ffedd5', '#dcfce7', '#e0e7ff', '#fef3c7', '#cffafe'];
     return $colors[$id % count($colors)];
 }
+function avatarMarkup(array $user, string $base, string $class = 'avatar'): string {
+    $image = $user['profilio_nuotrauka'] ?? null;
+    $name = $user['slapyvardis'] ?? $user['autorius'] ?? '';
+    $content = $image
+        ? '<img src="' . e($base . $image) . '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;padding:0">'
+        : e(initials((string)$name));
+    $style = $image ? '' : ' style="background:' . e(avatarColor((int)$user['id_naudotojas'])) . '"';
+    return '<div class="' . e($class) . '"' . $style . '>' . $content . '</div>';
+}
 const CATEGORY_COLORS = ['#5366e8', '#8b5cf6', '#f59e0b', '#20b77b', '#ec72a5', '#d6a927'];
 const CATEGORY_ICONS = ['⌘', '<>', '✦', '◉', '✳', '◌'];
 function categoryAccent(int $id): string { return CATEGORY_COLORS[$id % count(CATEGORY_COLORS)]; }

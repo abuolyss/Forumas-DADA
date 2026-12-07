@@ -2,7 +2,10 @@
 // «entity» Komentaras
 class Komentaras {
     public static function irasoKomentarai(int $irasasId): array {
-        $st = db()->prepare('SELECT c.*, n.slapyvardis AS autorius FROM komentaras c JOIN naudotojas n ON n.id_naudotojas = c.fk_naudotojas WHERE c.fk_irasas = ? ORDER BY c.ikelimo_data, c.id_komentaras');
+        $st = db()->prepare('SELECT c.*, n.id_naudotojas, n.slapyvardis AS autorius, ps.profilio_nuotrauka
+            FROM komentaras c JOIN naudotojas n ON n.id_naudotojas = c.fk_naudotojas
+            LEFT JOIN profilio_suasmeninimai ps ON ps.fk_naudotojas = n.id_naudotojas
+            WHERE c.fk_irasas = ? ORDER BY c.ikelimo_data, c.id_komentaras');
         $st->execute([$irasasId]);
         return $st->fetchAll();
     }

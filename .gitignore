@@ -11,3 +11,4 @@ uploads/profiliai/*
 .DS_Store
 Thumbs.db
 desktop.ini
+/vendor/

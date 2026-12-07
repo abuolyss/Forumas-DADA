@@ -1,8 +1,14 @@
 <?php
 // «entity» Naudotojas
 class Naudotojas {
+    public static function visi(): array {
+        return db()->query('SELECT id_naudotojas, slapyvardis, el_pastas FROM naudotojas ORDER BY slapyvardis')->fetchAll();
+    }
+
     public static function rasti(int $id): ?array {
-        $st = db()->prepare('SELECT * FROM naudotojas WHERE id_naudotojas = ?');
+        $st = db()->prepare('SELECT n.*, ps.profilio_nuotrauka FROM naudotojas n
+            LEFT JOIN profilio_suasmeninimai ps ON ps.fk_naudotojas = n.id_naudotojas
+            WHERE n.id_naudotojas = ?');
         $st->execute([$id]);
         return $st->fetch() ?: null;
     }
@@ -27,7 +33,10 @@ class Naudotojas {
         return (int)db()->lastInsertId();
     }
     public static function draugai(int $id): array {
-        $st = db()->prepare('SELECT n.* FROM draugauja d JOIN naudotojas n ON n.id_naudotojas = d.fk_draugas WHERE d.fk_naudotojas = ? ORDER BY n.slapyvardis');
+        $st = db()->prepare('SELECT n.*, ps.profilio_nuotrauka FROM draugauja d
+            JOIN naudotojas n ON n.id_naudotojas = d.fk_draugas
+            LEFT JOIN profilio_suasmeninimai ps ON ps.fk_naudotojas = n.id_naudotojas
+            WHERE d.fk_naudotojas = ? ORDER BY n.slapyvardis');
         $st->execute([$id]);
         return $st->fetchAll();
     }

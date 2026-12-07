@@ -1,9 +1,10 @@
 <?php
 // «entity» Įrašas
 class Irasas {
-    private const SU_AUTORIUMI = 'SELECT i.*, n.slapyvardis AS autorius,
+    private const SU_AUTORIUMI = 'SELECT i.*, n.id_naudotojas, n.slapyvardis AS autorius, ps.profilio_nuotrauka,
         (SELECT COUNT(*) FROM komentaras c WHERE c.fk_irasas = i.id_irasas) AS komentaru_skaicius
-        FROM irasas i JOIN naudotojas n ON n.id_naudotojas = i.fk_naudotojas';
+        FROM irasas i JOIN naudotojas n ON n.id_naudotojas = i.fk_naudotojas
+        LEFT JOIN profilio_suasmeninimai ps ON ps.fk_naudotojas = n.id_naudotojas';
 
     public static function rasti(int $id): ?array {
         $st = db()->prepare(self::SU_AUTORIUMI . ' WHERE i.id_irasas = ?');
