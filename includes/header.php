@@ -1,32 +1,33 @@
 <?php
-require_once __DIR__ . '/../data/demo-data.php';
-session_start();
-$role = $_SESSION['role'] ?? 'user';
-if (isset($_GET['role']) && isset($roleLabels[$_GET['role']])) { $role = $_SESSION['role'] = $_GET['role']; }
+require_once __DIR__ . '/../app/bootstrap.php';
 $pageTitle = $pageTitle ?? 'DADA';
 $base = $base ?? '';
+$user = currentUser();
+$role = $user === null ? 'guest' : ($user['administratorius'] ? 'admin' : 'user');
+// Pagal panaudojimo atvejų diagramą svečias gali tik užsiregistruoti arba prisijungti
 $guestAllowedPage = in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['login.php', 'register.php'], true);
 ?>
 <!doctype html>
 <html lang="lt">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($pageTitle) ?> · DADA</title>
+    <title><?= e($pageTitle) ?> · DADA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $base ?>assets/css/style.css">
+    <?php if ($user): ?><meta name="csrf" content="<?= csrfToken() ?>"><?php endif; ?>
 </head>
 <body>
 <header class="site-header"><div class="shell header-inner">
     <a class="brand" href="<?= $base ?>index.php"><span class="brand-mark">d</span><span>DADA</span></a>
-    <?php if ($role !== 'guest'): ?><nav class="main-nav"><a href="<?= $base ?>index.php">Pagrindinis</a><a href="<?= $base ?>pages/category.php?id=2">Kategorijos</a><a href="<?= $base ?>pages/category-statistics.php?id=2">Statistika</a><?php if ($role === 'admin'): ?><a href="<?= $base ?>admin/categories.php">Administravimas</a><?php endif; ?></nav><?php endif; ?>
+    <?php if ($user): ?><nav class="main-nav"><a href="<?= $base ?>index.php">Pagrindinis langas</a><?php if ($role === 'admin'): ?><a href="<?= $base ?>admin/categories.php">Administravimas</a><?php endif; ?></nav><?php endif; ?>
     <div class="header-actions">
-        <label class="role-switcher"><span>Prototipo režimas</span><select onchange="location.href='<?= $base ?>index.php?role='+this.value"><option value="guest" <?= $role === 'guest' ? 'selected' : '' ?>>Svečias</option><option value="user" <?= $role === 'user' ? 'selected' : '' ?>>Naudotojas</option><option value="admin" <?= $role === 'admin' ? 'selected' : '' ?>>Administratorius</option></select></label>
-        <?php if ($role === 'guest'): ?><a class="button button-ghost button-small" href="<?= $base ?>pages/login.php">Prisijungti</a><a class="button button-primary button-small" href="<?= $base ?>pages/register.php">Registruotis</a><?php else: ?><a class="avatar avatar-small" href="<?= $base ?>pages/profile.php?id=1">AV</a><a class="icon-button" href="<?= $base ?>pages/login.php" title="Atsijungti">↪</a><?php endif; ?>
+        <?php if (!$user): ?><a class="button button-ghost button-small" href="<?= $base ?>pages/login.php">Prisijungti</a><a class="button button-primary button-small" href="<?= $base ?>pages/register.php">Registruotis</a>
+        <?php else: ?><span class="subtle" style="font-size:13px"><?= e($user['slapyvardis']) ?></span><a class="avatar avatar-small" style="background:<?= avatarColor((int)$user['id_naudotojas']) ?>" href="<?= $base ?>pages/profile.php?id=<?= (int)$user['id_naudotojas'] ?>" title="Paskyros langas"><?= e(initials($user['slapyvardis'])) ?></a><?php endif; ?>
     </div>
 </div></header>
 <main class="shell">
-<?php if ($role === 'guest' && !$guestAllowedPage): ?>
+<?php if (!$user && !$guestAllowedPage): ?>
     <section class="guest-gate">
         <div class="guest-gate-mark">d</div>
         <div class="eyebrow">DADA bendruomenė</div>

@@ -1,0 +1,13 @@
+# Asmeniniai nustatymai (API raktai)
+config.local.php
+
+# Naudotojų įkelti failai
+uploads/irasai/*
+!uploads/irasai/.gitkeep
+uploads/profiliai/*
+!uploads/profiliai/.gitkeep
+
+# Sistemos failai
+.DS_Store
+Thumbs.db
+desktop.ini

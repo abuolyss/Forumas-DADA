@@ -1,0 +1,63 @@
+<?php
+// «control» Kategorijos valdiklis – PA „Sukurti kategoriją“, „Redaguoti kategoriją“, „Šalinti kategoriją“, „Uždaryti kategoriją“
+// TODO (sudėtinė funkcija, kito komandos nario dalis): „Sekti kategoriją“ (prenumerata + pranešimai el. paštu).
+// TODO (sudėtinė funkcija, kito komandos nario dalis): kategorijos statistikos (įsitraukimo balo, augimo rodiklio) skaičiavimas.
+class KategorijosValdiklis {
+    private const MAX_PAVADINIMAS = 100;
+    private const MAX_APRASYMAS = 500;
+
+    public function visos(): array { return Kategorija::visos(); }
+    public function gauti(int $id): ?array { return Kategorija::rasti($id); }
+
+    /** Įrašų peržiūra: kategorijos įrašai pagal pasirinktą rikiavimą. */
+    public function irasai(int $kategorijaId, string $rikiavimas): array { return Irasas::kategorijos($kategorijaId, $rikiavimas); }
+
+    /** @return array{ok: bool, errors: array<string,string>, id?: int} */
+    public function sukurti(array $naudotojas, array $duomenys): array {
+        if (!$naudotojas['administratorius']) return ['ok' => false, 'errors' => ['bendra' => 'Veiksmas leidžiamas tik administratoriui.']];
+        [$pavadinimas, $aprasymas, $errors] = $this->tikrinti($duomenys, 0);
+        if ($errors) return ['ok' => false, 'errors' => $errors];
+        return ['ok' => true, 'errors' => [], 'id' => Kategorija::sukurti($pavadinimas, $aprasymas)];
+    }
+
+    public function redaguoti(int $id, array $naudotojas, array $duomenys): array {
+        if (!$naudotojas['administratorius']) return ['ok' => false, 'errors' => ['bendra' => 'Veiksmas leidžiamas tik administratoriui.']];
+        if (!Kategorija::rasti($id)) return ['ok' => false, 'errors' => ['bendra' => 'Kategorija nerasta.']];
+        [$pavadinimas, $aprasymas, $errors] = $this->tikrinti($duomenys, $id);
+        if ($errors) return ['ok' => false, 'errors' => $errors];
+        Kategorija::atnaujinti($id, $pavadinimas, $aprasymas);
+        return ['ok' => true, 'errors' => []];
+    }
+
+    public function uzdaryti(int $id, array $naudotojas): bool {
+        $kategorija = Kategorija::rasti($id);
+        if (!$naudotojas['administratorius'] || !$kategorija || $kategorija['uzrakinta']) return false;
+        Kategorija::uzdaryti($id);
+        return true;
+    }
+
+    public function salinti(int $id, array $naudotojas): bool {
+        if (!$naudotojas['administratorius'] || !Kategorija::rasti($id)) return false;
+        db()->beginTransaction();
+        try {
+            $failai = Kategorija::salintiSuSusijusiais($id);
+            db()->commit();
+        } catch (Throwable $ex) {
+            db()->rollBack();
+            throw $ex;
+        }
+        NuotraukuSaugykla::trinti($failai);
+        return true;
+    }
+
+    private function tikrinti(array $duomenys, int $id): array {
+        $pavadinimas = trim((string)($duomenys['pavadinimas'] ?? ''));
+        $aprasymas = trim((string)($duomenys['aprasymas'] ?? ''));
+        $errors = [];
+        if ($pavadinimas === '') $errors['pavadinimas'] = 'Įveskite kategorijos pavadinimą.';
+        elseif (mb_strlen($pavadinimas) > self::MAX_PAVADINIMAS) $errors['pavadinimas'] = 'Pavadinimas per ilgas (iki ' . self::MAX_PAVADINIMAS . ' simbolių).';
+        elseif (Kategorija::pavadinimasUzimtas($pavadinimas, $id)) $errors['pavadinimas'] = 'Kategorija tokiu pavadinimu jau yra.';
+        if (mb_strlen($aprasymas) > self::MAX_APRASYMAS) $errors['aprasymas'] = 'Aprašymas per ilgas (iki ' . self::MAX_APRASYMAS . ' simbolių).';
+        return [$pavadinimas, $aprasymas, $errors];
+    }
+}
