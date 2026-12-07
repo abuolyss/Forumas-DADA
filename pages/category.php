@@ -17,6 +17,17 @@ if (isPost() && currentUser()) {
         flash('Kategorijos pašalinti negalima.');
         redirect("category.php?id=$id");
     }
+    if ($action === 'sekti') {
+        $rezultatas = $valdiklis->perjungtiPrenumerata($id, currentUser());
+        if (!$rezultatas['ok']) {
+            flash($rezultatas['klaida'] ?? 'Kategorijos prenumeratos pakeisti negalima.');
+        } elseif ($rezultatas['sekama']) {
+            flash(isset($rezultatas['klaida']) ? $rezultatas['klaida'] : 'Kategorija sekama. Patvirtinimo laiškas išsiųstas.');
+        } else {
+            flash('Kategorijos prenumerata pašalinta.');
+        }
+        redirect("category.php?id=$id");
+    }
 }
 $pageTitle = 'Kategorijos langas'; $base = '../'; include '../includes/header.php';
 $cat = $valdiklis->gauti($id);
@@ -31,7 +42,9 @@ $catPosts = $valdiklis->irasai($id, $sort);
     <div class="category-hero-head">
         <div><span class="status status-<?= $open ? 'open' : 'closed' ?>"><?= $open ? 'Aktyvi kategorija' : 'Uždaryta kategorija' ?></span><h1><?= e($cat['pavadinimas']) ?></h1><p><?= e($cat['aprasymas']) ?></p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start">
-            <button class="button button-soft" onclick="toggleFollow()">♡ Sekti kategoriją</button>
+            <?php if (currentUser()): $sekama = Kategorija::sekama((int)currentUser()['id_naudotojas'], $id); ?>
+            <form method="post" action="category.php?id=<?= $id ?>" data-native><?= csrfField() ?><input type="hidden" name="action" value="sekti"><button class="button <?= $sekama ? 'button-ghost' : 'button-soft' ?>">♡ <?= $sekama ? 'Nebesekti kategorijos' : 'Sekti kategoriją' ?></button></form>
+            <?php else: ?><a class="button button-soft" href="login.php">♡ Sekti kategoriją</a><?php endif; ?>
             <a class="button button-ghost" href="category-statistics.php?id=<?= $id ?>">Kategorijos statistika</a>
             <?php if ($open): ?><a class="button button-primary" href="post-form.php?category=<?= $id ?>">+ Naujas įrašas</a><?php endif; ?>
         </div>

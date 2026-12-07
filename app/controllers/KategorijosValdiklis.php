@@ -29,6 +29,35 @@ class KategorijosValdiklis {
         return ['ok' => true, 'errors' => []];
     }
 
+    /** @return array{ok: bool, sekama: bool, klaida?: string} */
+    public function perjungtiPrenumerata(int $id, array $naudotojas): array {
+        $kategorija = Kategorija::rasti($id);
+        if (!$kategorija) return ['ok' => false, 'sekama' => false, 'klaida' => 'Kategorija nerasta.'];
+        $naudotojasId = (int)$naudotojas['id_naudotojas'];
+        $sekama = Kategorija::sekama($naudotojasId, $id);
+        if ($sekama) {
+            Kategorija::nebesekti($naudotojasId, $id);
+            return ['ok' => true, 'sekama' => false];
+        }
+
+        if (!Kategorija::sekti($naudotojasId, $id)) {
+            return ['ok' => true, 'sekama' => true];
+        }
+        try {
+            $siuntejas = new RekomendacijuElLaiskuSiuntejas();
+            $tema = 'Prenumerata patvirtinta: ' . $kategorija['pavadinimas'];
+            $nuoroda = rtrim(APP_URL, '/') . '/pages/category.php?id=' . $id;
+            $turinys = '<div style="font-family:Arial,sans-serif;color:#17203a"><h2>Prenumerata patvirtinta</h2>'
+                . '<p>Sekate kategoriją <strong>' . e($kategorija['pavadinimas']) . '</strong>.</p>'
+                . '<p>Gausite pranešimus apie naujus įrašus šioje kategorijoje.</p>'
+                . '<p><a href="' . e($nuoroda) . '">Atidaryti kategoriją</a></p></div>';
+            $siuntejas->siusti($naudotojas['el_pastas'], $tema, $turinys);
+            return ['ok' => true, 'sekama' => true];
+        } catch (Throwable $ex) {
+            return ['ok' => true, 'sekama' => true, 'klaida' => 'Prenumerata išsaugota, bet patvirtinimo laiško išsiųsti nepavyko: ' . $ex->getMessage()];
+        }
+    }
+
     public function uzdaryti(int $id, array $naudotojas): bool {
         $kategorija = Kategorija::rasti($id);
         if (!$naudotojas['administratorius'] || !$kategorija || $kategorija['uzrakinta']) return false;

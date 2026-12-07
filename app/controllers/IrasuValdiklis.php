@@ -58,6 +58,7 @@ class IrasuValdiklis {
             $this->trintiFailus($perkelti);
             throw $ex;
         }
+        $this->pranesintiPrenumeratoriams($kategorijaId, $id, $pavadinimas);
         return ['ok' => true, 'errors' => [], 'id' => $id];
     }
 
@@ -125,6 +126,29 @@ class IrasuValdiklis {
     }
 
     // ---------- Pagalbinės ----------
+    private function pranesintiPrenumeratoriams(int $kategorijaId, int $irasasId, string $pavadinimas): void {
+        $kategorija = Kategorija::rasti($kategorijaId);
+        if (!$kategorija) return;
+        try {
+            $siuntejas = new RekomendacijuElLaiskuSiuntejas();
+            $nuoroda = rtrim(APP_URL, '/') . '/pages/post.php?id=' . $irasasId;
+            foreach (Kategorija::prenumeratoriai($kategorijaId) as $naudotojas) {
+                $tema = 'Naujas įrašas kategorijoje „' . $kategorija['pavadinimas'] . '“';
+                $turinys = '<div style="font-family:Arial,sans-serif;color:#17203a"><h2>Naujas įrašas</h2>'
+                    . '<p>Kategorijoje <strong>' . e($kategorija['pavadinimas']) . '</strong> paskelbtas įrašas:</p>'
+                    . '<p><strong>' . e($pavadinimas) . '</strong></p>'
+                    . '<p><a href="' . e($nuoroda) . '">Atidaryti įrašą</a></p></div>';
+                try {
+                    $siuntejas->siusti($naudotojas['el_pastas'], $tema, $turinys);
+                } catch (Throwable) {
+                    // Vieno gavėjo klaida neturi trukdyti kitiems pranešimams.
+                }
+            }
+        } catch (Throwable) {
+            // Kategorijos prenumeratos funkcionuoja ir tada, kai el. pašto serveris nepasiekiamas.
+        }
+    }
+
     private function tikrintiTeksta(array $duomenys): array {
         $pavadinimas = trim((string)($duomenys['pavadinimas'] ?? ''));
         $turinys = trim((string)($duomenys['turinys'] ?? ''));

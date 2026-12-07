@@ -50,7 +50,6 @@ function closeModal() {
 
 function prototypeAction(message = 'Ši funkcija dar neįgyvendinta.') { showToast(message); }
 
-function toggleFollow() { showToast('Kategorijos sekimas dar neįgyvendintas.'); }
 
 // Formos: data-message – pranešimas, data-redirect – kur nukreipti po veiksmo
 document.addEventListener('submit', e => {

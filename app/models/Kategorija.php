@@ -36,6 +36,25 @@ class Kategorija {
         db()->prepare('UPDATE kategorija SET pavadinimas = ?, aprasymas = ?, redagavimo_data = ? WHERE id_kategorija = ?')
             ->execute([$pavadinimas, $aprasymas, today(), $id]);
     }
+    public static function sekama(int $naudotojasId, int $kategorijaId): bool {
+        $st = db()->prepare('SELECT 1 FROM kategorijos_prenumerata WHERE fk_naudotojas = ? AND fk_kategorija = ?');
+        $st->execute([$naudotojasId, $kategorijaId]);
+        return (bool)$st->fetchColumn();
+    }
+    public static function sekti(int $naudotojasId, int $kategorijaId): bool {
+        $st = db()->prepare('INSERT IGNORE INTO kategorijos_prenumerata (prenumeravimo_data, fk_naudotojas, fk_kategorija) VALUES (?, ?, ?)');
+        $st->execute([today(), $naudotojasId, $kategorijaId]);
+        return $st->rowCount() > 0;
+    }
+    public static function nebesekti(int $naudotojasId, int $kategorijaId): void {
+        db()->prepare('DELETE FROM kategorijos_prenumerata WHERE fk_naudotojas = ? AND fk_kategorija = ?')
+            ->execute([$naudotojasId, $kategorijaId]);
+    }
+    public static function prenumeratoriai(int $kategorijaId): array {
+        $st = db()->prepare('SELECT n.id_naudotojas, n.slapyvardis, n.el_pastas FROM kategorijos_prenumerata p JOIN naudotojas n ON n.id_naudotojas = p.fk_naudotojas WHERE p.fk_kategorija = ?');
+        $st->execute([$kategorijaId]);
+        return $st->fetchAll();
+    }
     public static function uzdaryti(int $id): void {
         db()->prepare('UPDATE kategorija SET uzrakinta = TRUE, redagavimo_data = ? WHERE id_kategorija = ?')->execute([today(), $id]);
     }
