@@ -33,6 +33,7 @@ $pageTitle = 'Kategorijos langas'; $base = '../'; include '../includes/header.ph
 $cat = $valdiklis->gauti($id);
 if (!$cat) { notFoundPanel('Kategorija nerasta', 'Tokia kategorija neegzistuoja arba buvo pašalinta.', '../index.php', 'Grįžti į pagrindinį langą'); include '../includes/footer.php'; exit; }
 $open = !$cat['uzrakinta'];
+$valdiklis->pazymetiApsilankyma($id, $user);
 $sortOptions = ['new' => 'Naujausi', 'likes' => 'Daugiausiai patiktukų', 'comments' => 'Daugiausiai komentarų'];
 $sort = isset($sortOptions[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'new';
 $catPosts = $valdiklis->irasai($id, $sort);

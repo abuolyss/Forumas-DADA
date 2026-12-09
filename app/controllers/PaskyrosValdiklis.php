@@ -37,7 +37,7 @@ class PaskyrosValdiklis {
         if ($slapyvardis === '' || mb_strlen($slapyvardis) > 50) $errors['slapyvardis'] = 'Slapyvardis privalomas (iki 50 simbolių).';
         elseif (Naudotojas::slapyvardisUzimtasKitu($slapyvardis, $id)) $errors['slapyvardis'] = 'Toks slapyvardis jau užimtas.';
         if ($slaptazodis !== '' && mb_strlen($slaptazodis) < 8) $errors['slaptazodis'] = 'Slaptažodis turi būti bent 8 simbolių.';
-        if (mb_strlen($aprasymas) > 500) $errors['asmeninis_aprasymas'] = 'Aprašymas per ilgas (iki 500 simbolių).';
+        if (mb_strlen($aprasymas) > 255) $errors['asmeninis_aprasymas'] = 'Aprašymas per ilgas (iki 255 simbolių).';
         if (!preg_match(self::SPALVA, $fono)) $errors['fono_spalva'] = 'Neteisinga spalva.';
         if (!preg_match(self::SPALVA, $vardo)) $errors['vardo_spalva'] = 'Neteisinga spalva.';
         $profilio = NuotraukuSaugykla::tikrintiViena($failai, 'profilio_nuotrauka');

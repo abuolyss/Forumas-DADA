@@ -50,7 +50,7 @@ class IrasuValdiklis {
             $id = Irasas::sukurti($kategorijaId, (int)$naudotojas['id_naudotojas'], $pavadinimas, $turinys);
             foreach ($nuotraukos as $n) {
                 $perkelti[] = $kelias = $this->perkeltiNuotrauka($n);
-                Nuotrauka::sukurti($kelias, $id, (int)$naudotojas['id_naudotojas']);
+                Nuotrauka::sukurti($kelias, (int)$n['dydis'], $id, (int)$naudotojas['id_naudotojas']);
             }
             db()->commit();
         } catch (Throwable $ex) {
@@ -92,7 +92,7 @@ class IrasuValdiklis {
             }
             foreach ($nuotraukos as $n) {
                 $perkelti[] = $kelias = $this->perkeltiNuotrauka($n);
-                Nuotrauka::sukurti($kelias, $irasasId, (int)$naudotojas['id_naudotojas']);
+                Nuotrauka::sukurti($kelias, (int)$n['dydis'], $irasasId, (int)$naudotojas['id_naudotojas']);
             }
             db()->commit();
         } catch (Throwable $ex) {
@@ -130,7 +130,7 @@ class IrasuValdiklis {
         $kategorija = Kategorija::rasti($kategorijaId);
         if (!$kategorija) return;
         try {
-            $siuntejas = new RekomendacijuElLaiskuSiuntejas();
+            $siuntejas = new ElPastoSasaja();
             $nuoroda = rtrim(APP_URL, '/') . '/pages/post.php?id=' . $irasasId;
             foreach (Kategorija::prenumeratoriai($kategorijaId) as $naudotojas) {
                 $tema = 'Naujas įrašas kategorijoje „' . $kategorija['pavadinimas'] . '“';

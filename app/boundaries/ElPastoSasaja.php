@@ -2,7 +2,8 @@
 use PHPMailer\PHPMailer\Exception as MailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 
-class RekomendacijuElLaiskuSiuntejas {
+// «boundary» El. pašto sąsaja – ryšys su išoriniu aktoriumi „El. pašto serveris“ (SMTP).
+class ElPastoSasaja {
     public function __construct() {
         if (!in_array(strtolower(MAIL_HOST), ['localhost', '127.0.0.1', '::1'], true)) {
             throw new RuntimeException('Bandomieji laiškai leidžiami tik per vietinį SMTP, pvz., Mailpit (127.0.0.1).');

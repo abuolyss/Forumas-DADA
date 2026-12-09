@@ -59,6 +59,7 @@ $open = !$cat['uzrakinta'];
 $canEdit = $irasuValdiklis->galiRedaguoti($post, $cat, $user);
 $canDelete = $irasuValdiklis->galiSalinti($post, $user);
 $likedPost = Patiktukas::naudotojoPatikti('irasas', [$id], (int)$user['id_naudotojas']) !== [];
+$likedComments = Patiktukas::naudotojoPatikti('komentaras', array_map(fn($c) => (int)$c['id_komentaras'], $postComments), (int)$user['id_naudotojas']);
 $oldComment = $_SESSION['old_comment'] ?? null;
 unset($_SESSION['old_comment']);
 if ($oldComment !== null && $open) $openFormOnLoad = 'comment-create-form';
@@ -97,6 +98,7 @@ if ($oldComment !== null && $open) $openFormOnLoad = 'comment-create-form';
                     <strong><?= e($comment['autorius']) ?></strong><span class="comment-meta"> · <?= e($comment['ikelimo_data']) ?></span>
                     <p><?= nl2br(e($comment['komentaro_turinys'])) ?></p>
                     <div style="display:flex;gap:8px;align-items:center">
+                        <button class="like-button<?= in_array($cid, $likedComments, true) ? ' liked' : '' ?>" data-like-type="komentaras" data-like-id="<?= $cid ?>" data-like-url="like.php" onclick="like(this)">♡ <span><?= (int)$comment['patiktuku_skaicius'] ?></span></button>
                         <?php if ($own && $open): ?><button class="button button-ghost button-small" onclick="openForm('comment-edit-form-<?= $cid ?>')">Redaguoti</button><?php endif; ?>
                         <?php if ($own): ?><button class="button button-ghost button-small" onclick="openForm('comment-delete-form-<?= $cid ?>')">Šalinti</button><?php endif; ?>
                     </div>

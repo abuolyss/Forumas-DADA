@@ -13,6 +13,8 @@ class LlmSasaja {
         'a', 'e', 'i', 'o', 'u', 'y', 'ą', 'ę', 'į', 'ų', 'ė', 'ū',
     ];
     private bool $naudotasLlm = false;
+    private string $paskutineKlaida = '';
+    private array $paskutinisAtsakymas = [];
 
     public static function ijungta(): bool { return LLM_API_KEY !== ''; }
 
@@ -32,6 +34,17 @@ class LlmSasaja {
     }
 
     public function arNaudotasLlm(): bool { return $this->naudotasLlm; }
+    public function paskutineKlaida(): string { return $this->paskutineKlaida; }
+    public function paskutinisAtsakymas(): array { return $this->paskutinisAtsakymas; }
+
+    /** Windows XAMPP: PHP curl neturi sertifikatų sąrašo – naudojamas XAMPP pateikiamas. */
+    private static function sertifikatai(): ?string {
+        if (ini_get('curl.cainfo')) return null;
+        foreach (['C:/xampp/apache/bin/curl-ca-bundle.crt', 'C:/xampp/php/extras/ssl/cacert.pem', dirname(PHP_BINARY) . '/extras/ssl/cacert.pem', dirname(PHP_BINARY, 2) . '/apache/bin/curl-ca-bundle.crt'] as $f) {
+            if (is_file($f)) return $f;
+        }
+        return null;
+    }
 
     /** Atsarginis variantas: atmetama ilgiausia tinkama galūnė (paliekant bent 3 raides). */
     public static function vietineSaknis(string $zodis): string {
@@ -44,7 +57,7 @@ class LlmSasaja {
     }
 
     private function klaustiLlm(array $zodziai): array {
-        if (!function_exists('curl_init')) { error_log('[DADA] LLM sąsaja: PHP curl plėtinys neįjungtas.'); return []; }
+        if (!function_exists('curl_init')) { $this->paskutineKlaida = 'PHP curl plėtinys neįjungtas (php.ini: extension=curl).'; error_log('[DADA] LLM sąsaja: ' . $this->paskutineKlaida); return []; }
         $prompt = "Kiekvienam žemiau pateiktam (galimai lietuviškam, galimai su klaidomis) žodžiui nurodyk jo šaknį – žodį be galūnės, mažosiomis raidėmis. "
             . "Atsakyk TIK JSON objektu formatu {\"žodis\": \"šaknis\"}, be jokio kito teksto.\nŽodžiai: " . json_encode($zodziai, JSON_UNESCAPED_UNICODE);
         $zinute = [['role' => 'user', 'content' => $prompt]];
@@ -67,24 +80,28 @@ class LlmSasaja {
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE),
         ]);
+        if ($ca = self::sertifikatai()) curl_setopt($ch, CURLOPT_CAINFO, $ca);
         $atsakymas = curl_exec($ch);
         $kodas = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $klaida = curl_error($ch);
         curl_close($ch);
         if ($atsakymas === false || $kodas !== 200) {
-            error_log("[DADA] LLM sąsaja: HTTP $kodas $klaida " . mb_substr((string)$atsakymas, 0, 300));
+            $this->paskutineKlaida = "HTTP $kodas $klaida " . mb_substr((string)$atsakymas, 0, 300);
+            error_log('[DADA] LLM sąsaja: ' . $this->paskutineKlaida);
             return [];
         }
         $json = json_decode($atsakymas, true);
         $tekstas = LLM_FORMAT === 'anthropic' ? ($json['content'][0]['text'] ?? '') : ($json['choices'][0]['message']['content'] ?? '');
         if (!preg_match('/\{.*\}/su', (string)$tekstas, $m) || !is_array($saknys = json_decode($m[0], true))) {
-            error_log('[DADA] LLM sąsaja: netinkamas atsakymas: ' . mb_substr((string)$tekstas, 0, 300));
+            $this->paskutineKlaida = 'netinkamas atsakymas: ' . mb_substr((string)$tekstas, 0, 300);
+            error_log('[DADA] LLM sąsaja: ' . $this->paskutineKlaida);
             return [];
         }
         $out = [];
         foreach ($saknys as $zodis => $saknis) {
             if (is_string($zodis) && is_string($saknis)) $out[mb_strtolower($zodis)] = mb_strtolower(trim($saknis));
         }
+        $this->paskutinisAtsakymas = $out;
         return $out;
     }
 }

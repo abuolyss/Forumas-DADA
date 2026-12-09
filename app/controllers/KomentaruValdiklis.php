@@ -26,8 +26,8 @@ class KomentaruValdiklis {
         // 6. Komentaro ir cenzūros pažeidimų išsaugojimas
         db()->beginTransaction();
         try {
-            $komentarasId = Komentaras::sukurti($irasasId, (int)$naudotojas['id_naudotojas'], $cenzuruotas);
-            foreach ($pazeidimai as $p) CenzurosPazeidimas::sukurti($komentarasId, $p['zodis_id'], $p['rastas']);
+            $komentarasId = Komentaras::sukurti($irasasId, (int)$naudotojas['id_naudotojas'], $cenzuruotas, $pazeidimai !== []);
+            foreach ($pazeidimai as $p) CenzurosPazeidimas::sukurti($komentarasId, $p['zodis_id'], $p['rastas'], $p['pozicija']);
             db()->commit();
         } catch (Throwable $ex) {
             db()->rollBack();
@@ -50,9 +50,9 @@ class KomentaruValdiklis {
         [$cenzuruotas, $pazeidimai] = $this->cenzuruoti($tekstas);
         db()->beginTransaction();
         try {
-            Komentaras::atnaujinti($komentarasId, $cenzuruotas);
+            Komentaras::atnaujinti($komentarasId, $cenzuruotas, $pazeidimai !== []);
             CenzurosPazeidimas::salintiKomentaroPazeidimus($komentarasId);
-            foreach ($pazeidimai as $p) CenzurosPazeidimas::sukurti($komentarasId, $p['zodis_id'], $p['rastas']);
+            foreach ($pazeidimai as $p) CenzurosPazeidimas::sukurti($komentarasId, $p['zodis_id'], $p['rastas'], $p['pozicija']);
             db()->commit();
         } catch (Throwable $ex) {
             db()->rollBack();
@@ -81,7 +81,7 @@ class KomentaruValdiklis {
 
     // ================= Cenzūros filtras =================
 
-    /** @return array{0: string, 1: array<int, array{zodis_id:int, rastas:string}>} */
+    /** @return array{0: string, 1: array<int, array{zodis_id:int, pozicija:int, rastas:string}>} */
     public function cenzuruoti(string $tekstas): array {
         $simboliai = mb_str_split($tekstas);
         $kandidatai = $this->rastiKandidatus($simboliai);
@@ -92,7 +92,7 @@ class KomentaruValdiklis {
         $saknys = $this->llm->gautiSaknis(array_column($kandidatai, 'norm'));
 
         $zodynas = [];
-        foreach (NecenzurinisZodis::visi() as $z) $zodynas[] = ['id' => (int)$z['id_necenzurinis_zodis'], 'raktas' => $this->sulietuvinti(mb_strtolower($z['zodis'])), 'lygis' => self::LYGIS[$z['pazeidimo_lygis']]];
+        foreach (NecenzurinisZodis::visi() as $z) $zodynas[] = ['id' => (int)$z['id_necenzurinis_zodis'], 'raktas' => $this->sulietuvinti(mb_strtolower($z['saknis'])), 'lygis' => self::LYGIS[$z['pazeidimo_lygis']]];
 
         $kaukes = array_fill(0, count($simboliai), 0);  // 0 – nieko, 1 – lengvas, 2 – sunkus
         $pazeidimai = [];
@@ -105,7 +105,7 @@ class KomentaruValdiklis {
             if ($atitikmuo['lygis'] === 2 || count($raides) < 3) $maskuoti = $atitikmuo['lygis'] === 2 ? $raides : array_slice($raides, 1);
             else $maskuoti = array_slice($raides, 1, -1);  // lengvas: paliekama pirma ir paskutinė raidė
             foreach ($maskuoti as $i) $kaukes[$i] = max($kaukes[$i], $atitikmuo['lygis']);
-            $pazeidimai[$k['s'] . ':' . $k['e']] = ['zodis_id' => $atitikmuo['id'], 'rastas' => implode('', array_slice($simboliai, $k['s'], $k['e'] - $k['s']))];
+            $pazeidimai[$k['s'] . ':' . $k['e']] = ['zodis_id' => $atitikmuo['id'], 'pozicija' => $k['s'], 'rastas' => implode('', array_slice($simboliai, $k['s'], $k['e'] - $k['s']))];
         }
         foreach ($kaukes as $i => $lygis) if ($lygis > 0) $simboliai[$i] = '*';
         return [implode('', $simboliai), array_values($pazeidimai)];
@@ -169,7 +169,11 @@ class KomentaruValdiklis {
         $pilnas = $this->sulietuvinti($norm);
         $geriausias = null;
         foreach ($zodynas as $z) {
-            $tinka = in_array($z['raktas'], $raktai, true) || (mb_strlen($z['raktas']) >= 4 && str_starts_with($pilnas, $z['raktas']));
+            $llmSaknis = $this->sulietuvinti($saknis);
+            $tinka = in_array($z['raktas'], $raktai, true)
+                || (mb_strlen($z['raktas']) >= 4 && str_starts_with($pilnas, $z['raktas']))
+                // LLM šaknis gali turėti minkštinimą (pvz. „šūdž“ ← „šūdžius“): leidžiama viena papildoma raidė
+                || (mb_strlen($z['raktas']) >= 3 && str_starts_with($llmSaknis, $z['raktas']) && mb_strlen($llmSaknis) <= mb_strlen($z['raktas']) + 1);
             if ($tinka && (!$geriausias || $z['lygis'] > $geriausias['lygis'])) $geriausias = $z;
         }
         return $geriausias;

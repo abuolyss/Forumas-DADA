@@ -1,9 +1,10 @@
 <?php
-// «control» Kategorijos valdiklis – kategorijų administravimas, prenumerata ir statistika.
+// «control» Kategorijos valdiklis – kategorijų administravimas, peržiūra ir prenumerata.
+// Statistika – KategorijosStatistikosValdiklis.
 class KategorijosValdiklis
 {
     private const MAX_PAVADINIMAS = 100;
-    private const MAX_APRASYMAS = 500;
+    private const MAX_APRASYMAS = 255; // DB schema: Aprasymas varchar(255)
 
     public function visos(): array
     {
@@ -13,6 +14,12 @@ class KategorijosValdiklis
     public function gauti(int $id): ?array
     {
         return Kategorija::rasti($id);
+    }
+
+    /** Kategorijos lango atidarymas: užfiksuojamas apsilankymas (esybė „Aplankytos kategorijos“). */
+    public function pazymetiApsilankyma(int $kategorijaId, array $naudotojas): void
+    {
+        Kategorija::pazymetiApsilankyma((int)$naudotojas['id_naudotojas'], $kategorijaId);
     }
 
     /** Įrašų peržiūra: kategorijos įrašai pagal pasirinktą rikiavimą. */
@@ -53,7 +60,7 @@ class KategorijosValdiklis
         }
         if (!Kategorija::sekti($naudotojasId, $id)) return ['ok' => true, 'sekama' => true];
         try {
-            $siuntejas = new RekomendacijuElLaiskuSiuntejas();
+            $siuntejas = new ElPastoSasaja();
             $tema = 'Prenumerata patvirtinta: ' . $kategorija['pavadinimas'];
             $nuoroda = rtrim(APP_URL, '/') . '/pages/category.php?id=' . $id;
             $turinys = '<div style="font-family:Arial,sans-serif;color:#17203a"><h2>Prenumerata patvirtinta</h2>'
@@ -100,66 +107,5 @@ class KategorijosValdiklis
         elseif (Kategorija::pavadinimasUzimtas($pavadinimas, $id)) $errors['pavadinimas'] = 'Kategorija tokiu pavadinimu jau yra.';
         if (mb_strlen($aprasymas) > self::MAX_APRASYMAS) $errors['aprasymas'] = 'Aprašymas per ilgas (iki ' . self::MAX_APRASYMAS . ' simbolių).';
         return [$pavadinimas, $aprasymas, $errors];
-    }
-
-    /** DATE laukams naudojamos kalendorinės dienos. Dabartinis periodas apima ir šiandieną. */
-    private function laikotarpioRibos(int $dienos): array
-    {
-        if (!in_array($dienos, [7, 30, 365], true)) $dienos = 7;
-        $iki = (new DateTimeImmutable('today'))->modify('+1 day');
-        $nuo = $iki->modify('-' . $dienos . ' days');
-        $ankstesnisNuo = $nuo->modify('-' . $dienos . ' days');
-        return [$nuo, $iki, $ankstesnisNuo];
-    }
-
-    public function skaiciuotiAugimoRodikli(int $kategorijaId, int $dienos): array
-    {
-        [$nuo, $iki, $ankstesnisNuo] = $this->laikotarpioRibos($dienos);
-        $dabartinis = Kategorija::augimoBaloDuomenis($kategorijaId, $nuo->format('Y-m-d'), $iki->format('Y-m-d'));
-        $ankstesnis = Kategorija::augimoBaloDuomenis($kategorijaId, $ankstesnisNuo->format('Y-m-d'), $nuo->format('Y-m-d'));
-
-        if ($ankstesnis === 0) {
-            return ['dabartinis' => $dabartinis, 'ankstesnis' => 0, 'rodiklis' => null, 'busena' => $dabartinis > 0 ? 'nauja_veikla' : 'nera_duomenu'];
-        }
-
-        $rodiklis = (($dabartinis - $ankstesnis) / $ankstesnis) * 100;
-        return ['dabartinis' => $dabartinis, 'ankstesnis' => $ankstesnis, 'rodiklis' => round($rodiklis, 2), 'busena' => 'apskaiciuota'];
-    }
-
-    public function skaiciuotiIsitraukimoBala(int $kategorijaId, int $dienos): array
-    {
-        [$nuo, $iki] = $this->laikotarpioRibos($dienos);
-        $d = Kategorija::isitraukimoDuomenys($kategorijaId, $nuo->format('Y-m-d'), $iki->format('Y-m-d'));
-        $irasai = (int)($d['irasu_skaicius'] ?? 0);
-        $komentarai = (int)($d['komentaru_skaicius'] ?? 0);
-        $irasuPatiktukai = (int)($d['irasu_patiktukai'] ?? 0);
-
-        if ($irasai === 0) return ['balas' => null, 'busena' => 'nera_duomenu'];
-
-        $balas = ($irasuPatiktukai + 2 * $komentarai) / $irasai;
-        return ['balas' => round($balas, 2), 'busena' => 'apskaiciuota', 'irasai' => $irasai, 'komentarai' => $komentarai, 'irasu_patiktukai' => $irasuPatiktukai];
-    }
-
-    /** Grąžina visas pasirinkto periodo dienas, įskaitant dienas be veiklos. */
-    public function gautiGrafikoDuomenis(int $kategorijaId, int $dienos): array
-    {
-        [$nuo, $iki] = $this->laikotarpioRibos($dienos);
-        $eilutes = Kategorija::statistikosGrafikoDuomenys($kategorijaId, $nuo->format('Y-m-d'), $iki->format('Y-m-d'));
-        $pagalData = [];
-        foreach ($eilutes as $eilute) $pagalData[$eilute['diena']] = $eilute;
-
-        $rezultatai = [];
-        for ($data = $nuo; $data < $iki; $data = $data->modify('+1 day')) {
-            $raktas = $data->format('Y-m-d');
-            $eilute = $pagalData[$raktas] ?? [];
-            $rezultatai[] = [
-                'data' => $raktas,
-                'diena' => $data->format('d.m'),
-                'irasai' => (int)($eilute['irasai'] ?? 0),
-                'komentarai' => (int)($eilute['komentarai'] ?? 0),
-                'patiktukai' => (int)($eilute['patiktukai'] ?? 0)
-            ];
-        }
-        return $rezultatai;
     }
 }

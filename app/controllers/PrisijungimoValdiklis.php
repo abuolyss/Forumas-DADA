@@ -6,6 +6,7 @@ class PrisijungimoValdiklis {
         if (!$naudotojas || !password_verify($slaptazodis, $naudotojas['paskyros_slaptazodis'])) return false;
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int)$naudotojas['id_naudotojas'];
+        Naudotojas::pazymetiPrisijungima((int)$naudotojas['id_naudotojas']);
         return true;
     }
     public function atsijungti(): void {

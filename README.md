@@ -25,7 +25,7 @@ DB prisijungimas – `config.php` (XAMPP numatytieji: `root`, be slaptažodžio)
    docker run --rm --name dada-mailpit -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 axllent/mailpit
    ```
    SMTP adresas yra `127.0.0.1:1025`; laiškų peržiūros langas – `http://localhost:8025`.
-2. Numatytieji `config.php` nustatymai jau nurodo vietinį Mailpit. Jei projektas pasiekiamas ne per `http://localhost/DADA`, nustatykite teisingą `APP_URL` reikšmę faile `config.local.php`.
+2. Numatytieji `config.php` nustatymai jau nurodo vietinį Mailpit. Jei projektas pasiekiamas ne per `http://localhost/Forumas-DADA`, nustatykite teisingą `APP_URL` reikšmę faile `config.local.php`.
 3. Prisijunkite kaip administratorius, atidarykite **Rekomendacijos** ir spauskite **Siųsti bandomuosius laiškus visiems**.
 4. Peržiūrėkite gautus laiškus Mailpit lange. Siuntimo funkcija priima tik vietinį SMTP serverį ir neleidžia netyčia siųsti į išorinį pašto serverį.
 
@@ -34,10 +34,11 @@ DB prisijungimas – `config.php` (XAMPP numatytieji: `root`, be slaptažodžio)
 | Sluoksnis | Failai |
 |---|---|
 | «boundary» (langai) | `index.php`, `pages/*.php`, `admin/*.php`; modalinės formos – `<template>` tų puslapių viduje |
-| «boundary» (išorinė sąsaja) | `app/boundaries/LlmSasaja.php` |
-| «control» | `app/controllers/` – Registracijos, Prisijungimo, Įrašų, Komentarų, Kategorijos, Paskyros, Patiktukų, Rekomendacijų valdikliai |
+| «boundary» (išorinės sąsajos) | `app/boundaries/LlmSasaja.php` (LLM sąsaja), `app/boundaries/ElPastoSasaja.php` (El. pašto sąsaja) |
+| «control» | `app/controllers/` – Registracijos, Prisijungimo, Įrašų, Komentarų, Kategorijos, Kategorijos statistikos, Paskyros, Patiktukų, Rekomendacijų valdikliai |
+| Savaitinės rekomendacijos | `cron/rekomendacijos.php` – Windows Task Scheduler kas savaitę: `C:\xampp\php\php.exe C:\xampp\htdocs\Forumas-DADA\cron\rekomendacijos.php` |
 | «entity» | `app/models/` – Naudotojas, ProfilioSuasmeninimai, Kategorija, Irasas, Komentaras, Nuotrauka, Patiktukas, NecenzurinisZodis, CenzurosPazeidimas |
-| DB schema + testiniai duomenys | `database/dada.sql` |
+| DB schema + testiniai duomenys | `database/dada.sql` – lentelių ir stulpelių pavadinimai kaip ataskaitos DB schemoje (4.2 pav.) |
 
 ## Realizuota
 

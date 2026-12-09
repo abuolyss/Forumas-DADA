@@ -17,9 +17,9 @@ if (!$cat) {
 $dienos = (int)($_GET['period'] ?? 7);
 if (!in_array($dienos, [7, 30, 365], true)) $dienos = 7;
 
-$isitraukimas = $valdiklis->skaiciuotiIsitraukimoBala($id, $dienos);
-$augimas = $valdiklis->skaiciuotiAugimoRodikli($id, $dienos);
-$grafikoDuomenys = $valdiklis->gautiGrafikoDuomenis($id, $dienos);
+$statistikosValdiklis = new KategorijosStatistikosValdiklis();
+[$isitraukimas, $augimas] = $statistikosValdiklis->atnaujintiRodiklius($id, $dienos);
+$grafikoDuomenys = $statistikosValdiklis->gautiGrafikoDuomenis($id, $dienos);
 
 $maxIsitraukimas = max(1, max(array_map(static fn($d) => max($d['komentarai'], $d['patiktukai']), $grafikoDuomenys)));
 $maxIrasai = max(1, max(array_column($grafikoDuomenys, 'irasai')));

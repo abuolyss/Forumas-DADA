@@ -11,7 +11,7 @@ class NuotraukuSaugykla {
         if ($size > self::MAX_DYDIS) return 'Nuotrauka „' . $name . '“ didesnė nei 5 MB.';
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
         if (!isset(self::TIPAI[$mime])) return 'Leidžiami tik JPG, PNG, GIF ir WEBP failai.';
-        return ['tmp' => $tmp, 'ext' => self::TIPAI[$mime]];
+        return ['tmp' => $tmp, 'ext' => self::TIPAI[$mime], 'dydis' => $size];
     }
 
     /** Vienas failas iš <input type="file" name="$lauko">. */
